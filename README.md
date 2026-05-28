@@ -36,6 +36,51 @@ xcodegen generate
 - The **Threshold** slider at the bottom tunes how strict matching is — lower = stricter (fewer false positives, more "Unknown"); higher = looser. Default `0.60`; tune empirically.
 - The **Enrolled** toolbar button opens a list to inspect or remove people.
 
+## Tests
+
+A small XCTest suite covers `FaceStore` — the Euclidean distance metric, threshold matching, case-insensitive name handling, and JSON persistence round-trips (the parts most likely to silently regress).
+
+In Xcode: open the project, hit **⌘U**.
+
+From the command line:
+
+```bash
+xcodebuild test \
+  -project FaceRecognition.xcodeproj \
+  -scheme FaceRecognition \
+  -destination "platform=macOS"
+```
+
+If `xcodebuild` errors with *"tool 'xcodebuild' requires Xcode"*, run `sudo xcode-select -s /Applications/Xcode.app/Contents/Developer`. If it errors with *"you have not agreed to the Xcode license"*, run `sudo xcodebuild -license` once.
+
+## Verifying it works on the M4 (hand-off checklist)
+
+The first time you sit down at the Mac mini, walk through these — they're the same checklists in [`PLAN.md`](./PLAN.md), restated inline here so you don't have to context-switch:
+
+**Stage 1 (detection):**
+
+1. Open `FaceRecognition.xcodeproj`, hit ⌘R.
+2. Grant camera permission when prompted (once per install).
+3. Live preview appears within ~1 s.
+4. A green box tracks your face when you move.
+5. Two faces in frame → two boxes.
+6. The FPS readout in the toolbar reads ≥ 25 (target is 30 on M4).
+7. Switching cameras from the toolbar swaps the feed cleanly.
+8. Leave it running 60 s; memory in Activity Monitor stays flat (no slow growth).
+
+**Stage 2 (recognition):**
+
+1. Toggle **Recognition** on (it's on by default and persisted).
+2. Click **Enroll** in the toolbar. Look at the camera, vary your head angle slightly across the 5 captures. The progress bar fills as samples land.
+3. Enter your name → **Save**. The sheet dismisses.
+4. Your face is now labeled green with the embedding distance (e.g. `Frank  d=0.34`).
+5. Point the camera at a photo of someone else on a phone → should label **Unknown** in orange (or at least a clearly higher distance).
+6. Enroll a second person. Both should be recognized correctly when in frame together.
+7. Quit and relaunch the app. Enrollments persist.
+8. Slide the threshold up and down: lower values force more faces to "Unknown"; higher values let more match. The default `0.60` is a starting point — tune empirically with VNFeaturePrint, which isn't face-tuned (see PLAN.md stretch goal #1 about swapping in a Core ML face model later).
+
+If anything diverges from the above, note which step and what you saw, and we can iterate.
+
 ## Architecture
 
-See [`PLAN.md`](./PLAN.md) for the full design, file layout, XcodeGen spec, and verification checklists for each stage.
+See [`PLAN.md`](./PLAN.md) for the full design, file layout, XcodeGen spec, and the original per-stage verification checklists.
