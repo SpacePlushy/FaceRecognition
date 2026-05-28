@@ -23,6 +23,13 @@
 #
 # Sudo prompts happen only if actually needed. Re-running on an already-set-up
 # machine does no work and asks for no password.
+#
+# Build outputs (DerivedData) go to:
+#   ~/Library/Caches/io.palmisano.FaceRecognition/DerivedData/
+# This is outside ~/Desktop on purpose: if iCloud's "Desktop & Documents
+# Folders" sync is on, the file-provider daemon attaches xattrs to new bundles
+# inside ~/Desktop that codesign then refuses to sign. ~/Library is not synced.
+# To wipe build cache: rm -rf ~/Library/Caches/io.palmisano.FaceRecognition
 
 set -euo pipefail
 
@@ -63,6 +70,19 @@ esac
 
 LOG_DIR="$SCRIPT_DIR/build"
 mkdir -p "$LOG_DIR"
+
+# DerivedData lives OUTSIDE the repo. If the repo lives under ~/Desktop or
+# ~/Documents with iCloud's "Desktop & Documents Folders" enabled (it is by
+# default on most modern Macs), the iCloud file-provider daemon attaches
+# com.apple.fileprovider.fpfs#P and com.apple.FinderInfo xattrs to every new
+# directory it sees -- including the .xctest bundle xcodebuild creates during
+# the test build. codesign then refuses to sign that bundle with:
+#   "resource fork, Finder information, or similar detritus not allowed"
+# ~/Library/ is not synced by iCloud, so putting DerivedData there is the
+# durable fix. We pick a project-namespaced subdir so cleaning up is one
+# `rm -rf ~/Library/Caches/io.palmisano.FaceRecognition`.
+DERIVED_DATA="$HOME/Library/Caches/io.palmisano.FaceRecognition/DerivedData"
+mkdir -p "$DERIVED_DATA"
 
 # ────────────────────────────────────────────────────────────────────────────
 # Preflight
@@ -156,7 +176,7 @@ run_tests() {
     -scheme FaceRecognition \
     -destination "platform=macOS" \
     -configuration Debug \
-    -derivedDataPath "$LOG_DIR/DerivedData" \
+    -derivedDataPath "$DERIVED_DATA" \
     > "$log" 2>&1
   local status=$?
   set -e
@@ -187,7 +207,7 @@ run_build() {
     -scheme FaceRecognition \
     -destination "platform=macOS" \
     -configuration Debug \
-    -derivedDataPath "$LOG_DIR/DerivedData" \
+    -derivedDataPath "$DERIVED_DATA" \
     > "$log" 2>&1
   local status=$?
   set -e
@@ -205,7 +225,7 @@ run_build() {
 
 run_launch() {
   step "Launching FaceRecognition.app"
-  local app_path="$LOG_DIR/DerivedData/Build/Products/Debug/FaceRecognition.app"
+  local app_path="$DERIVED_DATA/Build/Products/Debug/FaceRecognition.app"
   if [[ ! -d "$app_path" ]]; then
     die "App bundle not found at $app_path. Did the build run?"
   fi
@@ -250,7 +270,7 @@ case "$MODE" in
     ;;
   build)
     run_build
-    APP="$LOG_DIR/DerivedData/Build/Products/Debug/FaceRecognition.app"
+    APP="$DERIVED_DATA/Build/Products/Debug/FaceRecognition.app"
     echo
     ok "App at: $APP"
     info "Launch with: open \"$APP\""
