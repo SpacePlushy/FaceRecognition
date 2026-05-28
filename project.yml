@@ -40,3 +40,20 @@ targets:
         com.apple.security.app-sandbox: true
         com.apple.security.device.camera: true
         com.apple.security.files.user-selected.read-write: true
+    scheme:
+      testTargets:
+        - FaceRecognitionTests
+      gatherCoverageData: true
+
+  FaceRecognitionTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources:
+      - path: Tests/FaceRecognitionTests
+    dependencies:
+      - target: FaceRecognition
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: io.palmisano.FaceRecognitionTests
+        ENABLE_TESTABILITY: YES

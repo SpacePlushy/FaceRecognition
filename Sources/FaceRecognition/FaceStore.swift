@@ -16,7 +16,22 @@ final class FaceStore {
     private let queue = DispatchQueue(label: "io.palmisano.FaceRecognition.facestore")
     private var people: [Person] = []
 
-    init() throws {
+    /// Designated initializer: enroll/match against a `faces.json` file inside
+    /// `directory`. Used directly by tests with a temp directory; the no-arg
+    /// `convenience init()` below resolves the production location.
+    init(directory: URL) throws {
+        let fm = FileManager.default
+        if !fm.fileExists(atPath: directory.path) {
+            try fm.createDirectory(at: directory, withIntermediateDirectories: true)
+        }
+        self.storeURL = directory.appendingPathComponent("faces.json")
+        try load()
+    }
+
+    /// Production initializer: stores at
+    /// `<Application Support>/FaceRecognition/faces.json` (sandboxed under the
+    /// app's container when the app runs sandboxed).
+    convenience init() throws {
         let fm = FileManager.default
         let appSupport = try fm.url(
             for: .applicationSupportDirectory,
@@ -25,11 +40,7 @@ final class FaceStore {
             create: true
         )
         let dir = appSupport.appendingPathComponent("FaceRecognition", isDirectory: true)
-        if !fm.fileExists(atPath: dir.path) {
-            try fm.createDirectory(at: dir, withIntermediateDirectories: true)
-        }
-        self.storeURL = dir.appendingPathComponent("faces.json")
-        try load()
+        try self.init(directory: dir)
     }
 
     var storagePath: String { storeURL.path }
