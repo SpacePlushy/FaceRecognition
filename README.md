@@ -14,6 +14,16 @@ Compare how different programming approaches handle a computer-vision task on a 
 
 ## Build & run
 
+**Plug-and-play** — one command handles the whole flow (preflight, install xcodegen if missing, accept Xcode license if needed, regenerate the project, run tests, build, launch the app):
+
+```bash
+./test.sh
+```
+
+Sudo prompts happen only when actually needed — on a Mac that's already set up, the script asks for no password. Subcommands: `./test.sh tests` (tests only), `./test.sh build` (build, don't launch), `./test.sh run` (build + launch, skip tests), `./test.sh check` (preflight only). `./test.sh -h` for the full help.
+
+**Manual path**, if you'd rather drive Xcode yourself:
+
 ```bash
 open FaceRecognition.xcodeproj   # then Cmd+R in Xcode
 ```
@@ -25,7 +35,7 @@ brew install xcodegen            # one-time
 xcodegen generate
 ```
 
-**First launch on a new Mac:** if Xcode prompts to accept its license, run `sudo xcodebuild -license` once, then build. The app itself will prompt for camera permission the first time it runs.
+**First launch on a new Mac:** if Xcode prompts to accept its license, run `sudo xcodebuild -license` once, then build. The app itself will prompt for camera permission the first time it runs. (`./test.sh` handles all of this automatically.)
 
 ## Using the app
 
