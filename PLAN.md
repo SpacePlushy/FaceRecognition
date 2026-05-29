@@ -179,10 +179,8 @@ First launch will prompt for camera permission. After granting, the preview shou
 
 ---
 
-## Open questions for Frank
+## Resolved decisions
 
-1. **Bundle ID prefix** — `io.palmisano` (matches your email domain), or something else?
-2. **Code signing** — fine to run unsigned (Xcode's automatic signing with your personal team) for local use? No notarization needed.
-3. **Camera default** — should we default to the MX Brio or the iPhone Continuity Camera?
-
-These are all easy to change later; defaults above are reasonable.
+1. **Bundle ID prefix** — `io.palmisano` (matches Frank's email domain).
+2. **Code signing** — Xcode automatic signing with personal Apple ID team. No notarization, local use only.
+3. **Camera default** — No hardcoded preference; default to whatever `AVCaptureDevice.DiscoverySession` lists first. The toolbar picker (Stage 1, step 2) lets the user switch at runtime.
